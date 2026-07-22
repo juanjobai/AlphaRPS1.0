@@ -1,0 +1,12 @@
+# Godot 4+ genera esto automáticamente, no se sube
+.godot/
+*.translation
+
+# Exports / builds
+export.cfg
+export_presets.cfg
+builds/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
