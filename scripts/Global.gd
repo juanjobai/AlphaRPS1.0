@@ -10,6 +10,12 @@ var mesa_actual: int = 1
 var puntos_acumulados_totales: int = 0  # Moneda para la tienda
 var mejoras_compradas: Array = []       # ids de comodines activos
 
+# NOTA: este enum vivía antes solo en Main.gd. Lo movimos acá porque
+# los scripts de rival (RivalBase y sus hijos) también lo necesitan,
+# y no tiene sentido que dependan de Main.gd para conocerlo.
+enum Opcion { PIEDRA, PAPEL, TIJERAS }
+const NOMBRES_OPCION := ["Piedra", "Papel", "Tijeras"]
+
 # --- Definición central de comodines disponibles ---
 # SUGERENCIA: centralizar los comodines acá (en vez de hardcodearlos en
 # Tienda.gd) permite agregar nuevos sin tocar la UI de la tienda.
