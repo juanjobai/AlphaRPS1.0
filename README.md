@@ -1,114 +1,88 @@
-# PPT: Baraja de Reyes — Build de prueba (MVP)
+# PPT: Baraja de Reyes
 
-Proyecto para **Godot 4.6.2**, generado a partir del GDD. Implementa el bucle
-mecánico completo (Piedra/Papel/Tijeras + baraja española + habilidades por
-palo + gestión de mano + comodines + progresión por mesas) **sin** la fase de
-apuestas (2.1) ni narrativa, tal como pediste.
+Prototipo jugable (MVP) desarrollado en **Godot 4.6** (`GL Compatibility`) que combina Piedra, Papel o Tijeras con una baraja española de 48 cartas, habilidades por palo, comodines pasivos, progresión por mesas y rivales con comportamientos diferenciados.
 
-## Cómo abrirlo
-1. Abrí Godot 4.6.2.
-2. "Importar" → seleccioná la carpeta `PPT_BarajaDeReyes` (la que contiene
-   `project.godot`).
-3. Ejecutá el proyecto (F5). Arranca en `Escena_Menu.tscn`.
+> **Alcance actual:** implementa el bucle central de combate, la tienda de comodines y tres tipos de rivales. La fase de apuestas (farol), la narrativa y los assets gráficos finales quedan para iteraciones posteriores (la interfaz actual utiliza nodos placeholder generados por código).
 
-No hay assets de arte todavía: todo son `ColorRect`, `Label` y `Button` con
-colores por palo, tal como pediste "mientras tanto para ir probando".
+## Cómo ejecutarlo
 
-## Estructura de archivos
-```
-PPT_BarajaDeReyes/
+1. Clonar el repositorio:
+   ```bash
+   git clone https://github.com/juanjobai/AlphaRPS1.0.git
+   ```
+2. Abrir **Godot 4.6**.
+3. En el gestor de proyectos, seleccionar **Importar** y elegir el archivo `project.godot` dentro de la carpeta del repositorio.
+4. Ejecutar el proyecto (`F5`). La escena inicial es `scenes/Escena_Menu.tscn`.
+
+## Cómo se juega
+
+1. **Seleccionar carta:** elegir una de las 3 cartas disponibles en la mano.
+2. **Elegir movimiento:** asignar **Piedra**, **Papel** o **Tijeras** a esa carta.
+3. **Confirmar y revelar:** resolver la ronda contra la jugada del rival. Si se posee **El Rey de Bastos**, puede activarse antes de confirmar para obligar al rival a cambiar su movimiento.
+4. **Resolución y reposición:** se aplican los efectos del palo ganador, se descartan las cartas jugadas y ambos jugadores roban hasta volver a tener 3 cartas.
+5. **Fin de mesa:** no hay límite de rondas; gana quien alcance primero la meta de puntos (`30 + mesa * 20`: 50, 70, 90...).
+   - Si el jugador llega primero, suma sus puntos a la moneda acumulada y avanza a la **Tienda**.
+   - Si el rival llega primero, la partida termina y se regresa al menú principal.
+
+## Habilidades por palo
+
+| Palo | Efecto al ganar la ronda |
+| --- | --- |
+| **Oros** | Duplica los puntos otorgados por la carta ganadora. |
+| **Espadas** | Además de sumar puntos, resta `floor(valor / 2)` puntos al rival. |
+| **Copas** | Otorga un escudo igual a `floor(valor / 2)` que absorbe puntos entrantes en rondas futuras. |
+| **Bastos** | Aturde al rival para la ronda siguiente. El efecto concreto depende del rival actual. |
+
+## Rivales por mesa
+
+| Mesa | Rival | Script | Comportamiento | Efecto de Bastos |
+| --- | --- | --- | --- | --- |
+| 1 | **Rival de Munición** | `RivalMunicion.gd` | Inicia con 3 Piedras, 3 Papeles y 3 Tijeras; gasta una unidad por turno y recarga al agotarlas todas. | Revela y compromete un movimiento disponible para el siguiente turno. |
+| 2 | **Rival Vengativo** | `RivalPatron.gd` | Si el jugador ganó la ronda anterior, juega la opción que habría vencido a ese movimiento; en caso contrario, elige al azar. | Muestra una pista ambigua sin romper su patrón. |
+| 3+ | **Rival con Afinidad** | `RivalAfinidad.gd` | Prepara una carta antes de la ronda y revela su palo como pista. Probabilidades por palo: Oros (60 % Piedra), Copas (60 % Papel), Espadas (60 % Tijeras), Bastos (~33 % cada uno). | Muestra un aviso genérico de aturdimiento (`RivalBase`). |
+
+## Comodines disponibles (Tienda)
+
+Los comodines se centralizan en `scripts/Global.gd` y se compran entre mesas con los puntos acumulados:
+
+| Comodín | Costo | Efecto |
+| --- | --- | --- |
+| **La Copa de Plata** | 15 pts | Las cartas con valor `7` pasan a valer 20 puntos. |
+| **Tijeras Oxidadas** | 15 pts | Al ganar una ronda con el movimiento **Tijeras** (independiente del palo Espadas), resta 5 puntos extra al perdedor. |
+| **El Rey de Bastos** | 20 pts | Una vez por mesa, antes de confirmar la ronda, fuerza al rival a re-elegir su movimiento (conserva su carta). |
+
+## Estructura del proyecto
+
+```text
+AlphaRPS1.0/
 ├── project.godot
-├── scripts/
-│   ├── Global.gd     -> autoload, persistencia entre escenas, comodines
-│   ├── Mazo.gd        -> baraja española de 48 cartas
-│   ├── Menu.gd        -> pantalla de inicio
-│   ├── Main.gd        -> combate (el script más grande, toda la mecánica)
-│   └── Tienda.gd      -> compra de comodines entre mesas
-└── scenes/
-    ├── Escena_Menu.tscn
-    ├── Escena_Juego.tscn
-    └── Escena_Tienda.tscn
+├── scenes/
+│   ├── Escena_Menu.tscn          # Menú principal
+│   ├── Escena_Juego.tscn         # Combate principal
+│   └── Escena_Tienda.tscn        # Tienda de comodines entre mesas
+└── scripts/
+    ├── Global.gd                 # Autoload: estado entre escenas, meta y catálogo de comodines
+    ├── Mazo.gd                   # Baraja española de 48 cartas (RefCounted)
+    ├── Menu.gd                   # Construcción de UI y flujo del menú
+    ├── Main.gd                   # Controlador de combate, efectos por palo y fin de mesa
+    ├── Tienda.gd                 # UI y lógica de compra de comodines
+    └── rivales/
+        ├── RivalBase.gd          # Interfaz base para rivales (RefCounted)
+        ├── RivalMunicion.gd      # Rival de Mesa 1
+        ├── RivalPatron.gd        # Rival de Mesa 2
+        └── RivalAfinidad.gd      # Rival de Mesa 3 en adelante
 ```
-Las escenas son intencionalmente mínimas (un `Control` con su script
-adjunto): toda la interfaz se arma por código en `_ready()`. Esto evita
-tener que retocar `.tscn` a mano cada vez que cambien un número o texto —
-en cuanto tengan assets, se reemplazan los `ColorRect`/`Button` por
-`TextureRect`/`NinePatchRect`, etc.
 
-## Cómo se juega (loop actual)
-1. Tocás una carta de tu mano (se resalta).
-2. Tocás Piedra / Papel / Tijeras para asignarle esa carta.
-3. Tocás "Confirmar y revelar" para que el bot juegue y se resuelva la ronda.
-4. Se aplican los efectos del palo ganador, se descartan las cartas jugadas
-   y se reponen (la mano siempre vuelve a tener 3 cartas).
-5. Al llegar a la meta de puntos de la mesa, pasás a la Tienda. Si se
-   acaban las rondas sin llegar a la meta, volvés al menú.
+## Decisiones técnicas y extensibilidad
 
-## ⭐ Sugerencias y decisiones de diseño (léelas)
-El GDD deja varias cosas abiertas a propósito; para que el MVP sea
-jugable tuve que tomar decisiones puntuales. Las dejé comentadas en el
-código (buscá "SUGERENCIA" o "NOTA" en los `.gd`), y acá están todas
-juntas:
+- **Escenas minimalistas con UI por código:** cada `.tscn` contiene un nodo `Control` raíz con su script adjunto; la interfaz se arma en `_ready()` usando `ColorRect`, `Label` y `Button` (coloreados por palo mediante `COLOR_PALO` en `Main.gd`). Esto facilita iterar la mecánica antes de integrar sprites o escenas de carta definitivas en `res://assets/`.
+- **Objetos de dominio como `RefCounted`:** tanto `Mazo` como la jerarquía `RivalBase` heredan de `RefCounted` en lugar de `Node`, ya que no requieren presencia en el árbol de escena y liberan memoria automáticamente.
+- **Cómo agregar rivales:** crear un script en `scripts/rivales/` que herede de `RivalBase` y registrarlo en `_crear_rival_para_mesa()` dentro de `scripts/Main.gd`.
+- **Cómo agregar comodines:** sumar una entrada en `comodines_disponibles` dentro de `scripts/Global.gd` (la tienda la renderiza automáticamente) e implementar su efecto en `scripts/Main.gd`.
 
-1. **Límite de rondas por mesa**: el GDD lo menciona pero no lo fija.
-   Puse `RONDAS_POR_MESA = 10` en `Main.gd`. Es una sola constante,
-   fácil de mover a `Global.gd` si querés que varíe por mesa.
-2. **Reposición de mano**: el GDD no aclara si la mano se repone cada
-   ronda o es un recurso finito por mesa. Implementé reposición
-   automática (siempre 3 cartas) para que el flujo sea continuo; si
-   preferís mano finita (más tensión, hay que administrar mejor), es un
-   cambio de una línea en `_resolver_ronda()`.
-3. **Copas ("cura" vs "escudo")**: el GDD ofrece dos interpretaciones.
-   Implementé un **escudo automático** (mitad del valor de la carta) que
-   absorbe puntos que ganaría el rival en rondas futuras. Si preferís
-   "curar" (sumar puntos propios directamente), es un cambio simple en
-   `_aplicar_efecto_palo()`.
-4. **Fórmula de meta de puntos**: el texto del GDD dice Mesa1=50,
-   Mesa2=70, Mesa3=100, pero la fórmula de ejemplo (`30 + mesa*20`) da
-   50, 70, 90. Dejé la fórmula tal cual (es la que aparece en el código
-   del propio GDD) — si querés que coincida exactamente con el texto,
-   cambiá `obtener_meta_actual()` en `Global.gd`.
-5. **"Tijeras Oxidadas" vs "Espadas"**: el comodín se activa al ganar
-   una ronda jugando el **movimiento** Tijeras (Piedra/Papel/Tijeras),
-   no al ganar con el **palo** Espadas — son cosas distintas y el GDD
-   las nombra parecido, así que lo aclaro para evitar confusión futura.
-6. **Rey de Bastos**: lo implementé como un botón disponible una vez que
-   ya jugaste tu carta/movimiento pero antes de confirmar, y fuerza al
-   bot a re-elegir su movimiento (conserva la misma carta). Es la
-   interpretación más simple posible del efecto; se puede sofisticar
-   más adelante (por ejemplo, mostrar qué había elegido antes de forzar
-   el cambio).
-7. **Condición de derrota**: el GDD no la define explícitamente para el
-   MVP. Usé "si se acaban las rondas sin llegar a la meta, volvés al
-   menú". Cuando tengan más claro el diseño de progresión (¿vidas?,
-   ¿reintentos?, ¿el rival también tiene una meta?), esto se ajusta
-   fácil en `_revisar_fin_mesa()`.
-8. **`Mazo` como `RefCounted` en vez de `Node`**: en el GDD original
-   heredaba de `Node` (para poder hacer `add_child`). Como no necesita
-   estar en el árbol de escena, lo dejé como `RefCounted` — se limpia
-   solo de memoria y evita tener que manejar su ciclo de vida a mano.
-9. **Sistema de apuestas y farol (2.1)**: no está implementado, tal
-   como pediste. Cuando lo quieran retomar, el punto de enganche natural
-   es entre `_on_movimiento_pressed()` (cuando ya se conoce tu carta) y
-   `_resolver_ronda()` (antes de revelar al rival) — ahí es donde
-   entraría la fase de apuesta.
-10. **Narrativa/lore**: no está integrada. La estructura de escenas ya
-    deja lugar para eso (por ejemplo, agregar diálogos antes de cada
-    mesa en `Escena_Juego.tscn`, o una escena de historia entre mesas).
+## Próximos pasos
 
-## Sobre assets / templates
-No hace falta ningún template especial para arrancar: como pediste, todo
-usa `ColorRect` + `Label` + `Button` con colores por palo (ver el
-diccionario `COLOR_PALO` en `Main.gd`). Cuando tengan las fotos de mano
-reales, lo más simple va a ser:
-- Reemplazar los `Button` de carta por una escena `Carta.tscn` con un
-  `TextureRect` (frente de carta) + `Label` superpuesto.
-- Godot no necesita una carpeta de assets específica: cualquier
-  `.png`/`.jpg`/`.svg` que arrastren a `res://assets/` (carpeta que
-  pueden crear ustedes) queda disponible para usar en las escenas.
-
-## Próximos pasos sugeridos
-- Probar el balance de puntos/daño de cada palo jugando unas mesas.
-- Reemplazar los placeholders de texto por las fotos de mano + guantes.
-- Sumar más comodines a `Global.gd` (ya está preparado para escalar).
-- Cuando estén listos, retomar la fase de apuestas (2.1) y la narrativa.
+- Balancear la curva de metas por mesa (`obtener_meta_actual()` en `Global.gd`) y los efectos de cada palo.
+- Incorporar assets gráficos para cartas, manos y fondos reemplazando los controles placeholder.
+- Sumar nuevos rivales para mesas avanzadas y ampliar el catálogo de comodines.
+- Integrar la fase de apuestas (farol) entre la selección de jugada y la resolución de ronda, junto con la capa narrativa.
